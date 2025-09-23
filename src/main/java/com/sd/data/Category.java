@@ -1,10 +1,16 @@
 package com.sd.data;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
+import java.util.Objects;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "categories")
+@SQLDelete(sql = "UPDATE categories SET deleted_at = NOW() WHERE id_category = ?")
+@SQLRestriction("deleted_at IS NULL")
 public class Category {
 
     @Id
@@ -12,13 +18,15 @@ public class Category {
     @Column(name = "id_category")
     private Long idCategory;
 
+    @NotBlank
     @Column(nullable = false)
     private String category;
 
+    @NotBlank
     @Column(nullable = false)
     private String picture;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
@@ -34,7 +42,17 @@ public class Category {
     public Category(String category, String picture) {
         this.category = category;
         this.picture = picture;
+    }
+
+    // --- Callbacks JPA ---
+    @PrePersist
+    protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
     }
 
     // --- Getters & Setters ---
@@ -85,8 +103,22 @@ public class Category {
     public void setDeletedAt(LocalDateTime deletedAt) {
         this.deletedAt = deletedAt;
     }
-    
- // --- toString() ---
+
+    // --- equals & hashCode ---
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Category)) return false;
+        Category category1 = (Category) o;
+        return Objects.equals(idCategory, category1.idCategory);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(idCategory);
+    }
+
+    // --- toString ---
     @Override
     public String toString() {
         return "Category{" +
@@ -98,5 +130,4 @@ public class Category {
                 ", deletedAt=" + deletedAt +
                 '}';
     }
-    
 }
